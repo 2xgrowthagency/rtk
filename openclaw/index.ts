@@ -24,14 +24,25 @@ function checkRtk(): boolean {
   return rtkAvailable;
 }
 
+function parseRewriteResult(result: string, command: string): string | null {
+  const rewritten = result.trim();
+  return rewritten && rewritten !== command ? rewritten : null;
+}
+
 function tryRewrite(command: string): string | null {
   try {
     const result = execFileSync("rtk", ["rewrite", command], {
       encoding: "utf-8",
       timeout: 2000,
-    }).trim();
-    return result && result !== command ? result : null;
-  } catch {
+    });
+    return parseRewriteResult(result, command);
+  } catch (error: any) {
+    // `rtk rewrite` uses exit code 3 for "rewrite, but ask for permission".
+    // execFileSync throws on non-zero exits, but stdout still contains the
+    // rewritten command. Preserve that rewrite while avoiding shell execution.
+    if (error?.status === 3 && typeof error?.stdout === "string") {
+      return parseRewriteResult(error.stdout, command);
+    }
     return null;
   }
 }
