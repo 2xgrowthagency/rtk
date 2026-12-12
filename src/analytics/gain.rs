@@ -233,7 +233,8 @@ pub fn run(
                 for rec in recent {
                     let time = rec.timestamp.with_timezone(&Local).format("%m-%d %H:%M");
                     let cmd_short = if rec.rtk_cmd.len() > 25 {
-                        format!("{}...", &rec.rtk_cmd[..22])
+                        let end = rec.rtk_cmd.floor_char_boundary(22);
+                        format!("{}...", &rec.rtk_cmd[..end])
                     } else {
                         rec.rtk_cmd.clone()
                     };
@@ -694,7 +695,7 @@ fn show_failures(tracker: &Tracker) -> Result<()> {
         println!("{}", "─".repeat(60));
         for (cmd, count) in &summary.top_commands {
             let cmd_display = if cmd.len() > 50 {
-                format!("{}...", &cmd[..47])
+                format!("{}...", &cmd[..cmd.floor_char_boundary(47)])
             } else {
                 cmd.clone()
             };
@@ -714,7 +715,8 @@ fn show_failures(tracker: &Tracker) -> Result<()> {
             };
             let status = if rec.fallback_succeeded { "ok" } else { "FAIL" };
             let cmd_display = if rec.raw_command.len() > 40 {
-                format!("{}...", &rec.raw_command[..37])
+                let end = rec.raw_command.floor_char_boundary(37);
+                format!("{}...", &rec.raw_command[..end])
             } else {
                 rec.raw_command.clone()
             };

@@ -106,7 +106,7 @@ fn compact_json(value: &Value, depth: usize, max_depth: usize) -> String {
         Value::Number(n) => format!("{}{}", indent, n),
         Value::String(s) => {
             if s.len() > 80 {
-                format!("{}\"{}...\"", indent, &s[..77])
+                format!("{}\"{}...\"", indent, &s[..s.floor_char_boundary(77)])
             } else {
                 format!("{}\"{}\"", indent, s)
             }
@@ -275,6 +275,23 @@ fn extract_schema(value: &Value, depth: usize, max_depth: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compact_json_unicode_truncation() {
+        let prefix = "a".repeat(76);
+        for (input, expected) in [
+            (format!("{prefix}😀tail"), format!("{prefix}...")),
+            (format!("{prefix}😀"), format!("{prefix}😀")),
+            ("a".repeat(80), "a".repeat(80)),
+            ("a".repeat(81), format!("{}...", "a".repeat(77))),
+        ] {
+            let json = serde_json::to_string(&input).unwrap();
+            assert_eq!(
+                filter_json_compact(&json, 5).unwrap(),
+                format!("\"{expected}\"")
+            );
+        }
+    }
 
     // --- #347: validate_json_extension ---
 
